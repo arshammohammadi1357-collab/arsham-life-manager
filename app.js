@@ -36,9 +36,10 @@ $('cancel').onclick=()=>$('editor').close();
 function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
 
 function importJib(s){
+ if(Array.isArray(s.entries))s={...s,entries:s.entries.map(r=>r&&typeof r==='object'&&r.cents==null&&typeof r.amount==='number'&&Number.isFinite(r.amount)?{...r,cents:Math.round(r.amount*100)}:r)};
  if(s.version!==1||!Array.isArray(s.entries)||!s.entries.length||!s.entries.every(r=>r&&typeof r.id==='string'&&typeof r.title==='string'&&Number.isSafeInteger(r.cents)&&r.cents>=0&&['income','expense'].includes(r.type)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)))throw Error('invalid JIB');
  const existing=new Set(state.records.map(r=>r.id)), added=[];
- for(const r of s.entries){const id='jib:'+r.id;if(existing.has(id))continue;existing.add(id);added.push({id,section:'finance',title:r.title,kind:r.type,amount:(r.cents/100).toFixed(2),category:String(r.category??''),date:r.date,notes:tr('وارد شده از جیب','Aus JIB importiert'),jibOriginal:JSON.stringify(r),recurring:!!r.recurring,bank:!!r.bank,done:false});}
+ for(const r of s.entries){const id='jib:'+r.id;if(existing.has(id))continue;existing.add(id);added.push({id,section:'finance',title:r.title,kind:r.type,amount:(r.cents/100).toFixed(2),category:String(r.category??''),date:r.date,notes:tr('وارد شده از جیب','Aus JIB importiert'),jibOriginal:JSON.stringify(r),recurring:!!r.recurring,bank:!!r.bank,paid:!!r.paid,done:false});}
  if(!confirm(tr('تعداد تراکنش جدید: ','Neue Buchungen: ')+added.length+tr('؛ اطلاعات فعلی حفظ شوند و موارد جدید اضافه شوند؟','; vorhandene Daten behalten und neue hinzufügen?')))return;
  if(commit({...state,records:[...state.records,...added]})){render();alert(tr('انتقال انجام شد: ','Import abgeschlossen: ')+added.length);}
 }
